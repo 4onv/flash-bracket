@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash Bracket · Vapor fraction check</title>
+<style>
+:root{--ink:#122945;--paper:#f3f7fc;--rule:#c7d6e6;--sub:#465f76;--blue:#1352b5;--green:#00796e;--red:#96374a}
+*{box-sizing:border-box}
+body{background:var(--paper);margin:0;color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{width:min(1200px,93%);margin:auto}
+header,footer,.row,.controls,.key{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{padding:23px 0}
+.brand{font-size:24px;font-weight:740;letter-spacing:-.9px;display:flex;align-items:center;gap:10px}
+button,.btn,input,select,textarea{background:white;color:var(--ink);font:inherit;border:1px solid #96aec3;border-radius:5px;max-width:100%}
+button,.btn,input,select{padding:9px 14px}
+button,select,.btn{font-weight:600;cursor:pointer;text-decoration:none;font-size:14px}
+button:hover,select:hover,.btn:hover{background:#e8f0fc}
+.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.primary:hover{background:#113f90}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid #117daa;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1.2px;line-height:1.16;margin:7px 0 12px}
+h2{font-size:20px;letter-spacing:-.4px;margin-bottom:6px}
+p,small,footer{color:var(--sub)}
+small{font-size:14px}
+.workspace{display:grid;grid-template-columns:minmax(350px,37%) minmax(0,1fr);background:white;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+form{background:#fafdff;border-right:1px solid var(--rule);padding:26px}
+label{display:block;font-weight:600;font-size:14px}
+textarea{display:block;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;padding:12px;font:14px/1.8 Consolas,monospace;margin:7px 0 10px}
+input{font-weight:450;width:100%;margin-top:6px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 16px}
+#preset{width:100%;margin:17px 0}
+#file{display:none}
+#go{width:100%;font-size:16px}
+#notice{font-size:14px;margin-top:9px;color:var(--red)}
+#result{padding:28px 34px}
+#origin{color:var(--blue);font-size:14px;font-weight:650}
+#why{max-width:62ch}
+#plot{margin:27px 0 20px;background:var(--paper);border-radius:7px;padding:17px 22px}
+#plot h2{font-size:16px;letter-spacing:0}
+.track{height:73px;position:relative;margin:15px 5px 29px;border-bottom:1px solid #9cb0bf;background:repeating-linear-gradient(to right,#cad8e3 0 1px,transparent 1px 10%);border-right:1px solid #cad8e3}
+.tick{position:absolute;top:77px;transform:translateX(-50%);font-size:12px;color:var(--sub)}
+.band,.mark{position:absolute}
+.band{top:22px;height:30px;background:#a3e2d9;min-width:2px;border-inline:1px solid var(--green)}
+.mark{width:2px;height:52px;top:9px;transform:translateX(-50%);background:currentColor;color:var(--green)}
+.mark:before{content:"";position:absolute;width:10px;height:10px;top:-3px;left:-4px;background:currentColor;border-radius:50%}
+#reported{color:var(--red);height:56px}
+#reported:before{border-radius:0;top:auto;bottom:0;transform:rotate(45deg)}
+.key{font-size:14px;justify-content:space-between;margin-top:34px}
+#nomKey{color:#005e56}
+#repKey{color:var(--red)}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:14px}
+th,td{border-bottom:1px solid var(--rule);padding:11px 9px}
+th{font-weight:600;color:var(--sub)}
+th:first-child,td:first-child{padding-left:0;text-align:left}
+th:last-child,td:last-child{padding-right:0}
+#cases tr:nth-child(2){font-weight:650;color:var(--green)}
+#residual{margin-top:17px;font-size:15px}
+details{margin:19px 0;padding:17px 24px;background:white;border:1px solid var(--rule);border-radius:8px}
+summary{cursor:pointer;font-weight:650}
+details p{margin-top:10px;max-width:90ch}
+footer{margin-bottom:30px;font-size:14px}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+@media(max-width:1000px){#result,form{padding:21px}.workspace{grid-template-columns:335px minmax(0,1fr)}}
+@media(max-width:835px){.workspace{display:flex;flex-direction:column}form{border-right:none;border-bottom:1px solid var(--rule)}textarea{height:105px}#result{padding:20px 15px}#plot{padding:15px}.tick:nth-child(odd){display:none}.fields{margin-top:14px}.key{gap:6px 14px}.controls{gap:7px}header{padding:16px 0}.brand{font-size:22px}}
+@media print{body{background:white}header{padding:10px 0}.workspace{display:block;border:0}form,.controls,footer,details:not([open]){display:none}#result{padding:10px}#plot{print-color-adjust:exact}details{break-inside:avoid}.scroll{overflow:visible}th,td{padding:6px;font-size:12px}}
+</style></head>
+<body>
+<header><div class="brand"><svg width="39" height="42" aria-hidden="true" viewBox="0 0 39 42" fill="none" stroke-width="2.5" stroke="#1352b5"><path d="M1 21h9M21 7V2h16M21 35v5h16"/><rect x="10" y="7" width="22" height="28" rx="9"/><path d="M11 22h20m-18 5h16" stroke="#00796e"/></svg>Flash Bracket</div>
+<div class="controls"><button id="print">Print report</button><a id="save" class="btn primary" download="flash-bracket.json">Save JSON ↓</a></div></header>
+<main>
+<div class="workspace">
+<form id="editor"><h2>Flash inputs</h2><small>Enter feed amounts and equilibrium ratios for one vapor–liquid split.</small>
+<select id="preset" aria-label="Load example"><option value="synthetic">Synthetic · near-unity K values</option><option value="reference">Published · three components</option><option disabled value="custom">Custom table</option></select>
+<div class="row"><label for="raw">Component table</label><button type="button" id="open">Open CSV / TSV</button><input id="file" type="file" accept=".csv,.tsv,.txt"></div>
+<textarea id="raw" rows="6" spellcheck="false" wrap="soft"></textarea>
+<small>Use molar amounts or mole fractions. Repeat K in both limit columns for fixed inputs.</small>
+<div class="fields"><label>Reported β<input id="beta" inputmode="decimal" required></label><label>Absolute tolerance<input id="tol" inputmode="decimal" value="0.000001" required></label></div>
+<button id="go" class="primary">Check vapor fraction</button><p id="notice" role="alert"></p>
+</form>
+<section id="result"><div id="origin"></div><h1 id="headline" aria-live="polite"></h1><p id="why"></p>
+<div id="plot"><h2>Vapor fraction, β</h2>
+<div class="track" id="track" aria-hidden="true"><div class="band" id="band"></div><div class="mark" id="nominal"></div><div class="mark" id="reported"></div></div>
+<div class="key"><strong id="nomKey"></strong><strong id="repKey"></strong><span id="range"></span></div></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Vapor fraction brackets"><table><thead><tr><th>K values</th><th>Phase</th><th>Lower β</th><th>Upper β</th></tr></thead><tbody id="cases"></tbody></table></div>
+<p id="residual"></p>
+</section></div>
+<details id="inputs" open><summary>Inputs used in this report</summary><div class="scroll" tabindex="0" role="region" aria-label="Parsed component inputs"><table><thead><tr><th>Component</th><th>Feed (mol)</th><th>Low K</th><th>Nominal K</th><th>High K</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+<details><summary>Reading the result</summary>
+<p>β is the molar fraction of feed in the vapor phase. K is the ratio of vapor to liquid mole fraction of a component. The check uses fixed molar feed ratios and independently variable K values. The shaded band spans the lowest to highest possible split. A single vertical line denotes a fixed value.</p>
+<p>Each row brackets the solution for one set of K values to 12 decimal places. The marker uses the midpoint for display. The decision uses exact signs at the reported tolerance limits. The residual uses nominal K at the reported β. It need not vanish at a single-phase limit. All active K values equal to one leave the split indeterminate.</p>
+<p>This is a fixed-K calculation. It cannot establish phase stability, validate the K values or replace a thermodynamic model. Independent bounds can admit combinations that a real mixture cannot reach.</p>
+<p>The published example uses the <a href="https://chemicals.readthedocs.io/chemicals.rachford_rice.html">chemicals flash_inner_loop example</a>. The near-unity case is synthetic.</p></details>
+<footer><span>Flash Bracket 0.1.0 · Calculated on this device</span><a href="https://github.com/4onv/flash-bracket">Method, input format and CLI</a></footer>
+</main>
+<script type="text/plain" id="synthetic">component,feed_mol,K_low,K,K_high
+Light,0.500000125,1.0000009999999,1.000001,1.0000010000001
+Heavy,0.499999875,0.9999989999999,0.999999,0.9999990000001</script>
+<script type="text/plain" id="reference">component,feed_mol,K_low,K,K_high
+A,0.5,1.685,1.685,1.685
+B,0.3,0.742,0.742,0.742
+C,0.2,0.532,0.532,0.532</script>
+<script src="flash.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+for(let i=0;i<=10;i++){
+  const tick=document.createElement('span');
+  tick.className='tick';tick.style.left=i*10+'%';tick.textContent=i/10;
+  $('track').append(tick);
+}
+function clear(message){
+  if($('save').href)URL.revokeObjectURL($('save').href);
+  $('save').removeAttribute('href');$('save').hidden=true;$('print').disabled=true;
+  $('notice').textContent=message;
+}
+function line(id,values){
+  const tr=$(id).insertRow();
+  for(const val of values)tr.insertCell().textContent=val;
+}
+function render(){
+  clear('');
+  const raw=$('raw').value.trim();
+  let r;
+  try{r=FlashBracket.audit(raw,$('beta').value.trim(),$('tol').value.trim())}
+  catch(e){clear(e.message+' The previous report remains visible.');return}
+  const same=id=>raw.trim().replaceAll('\r','').replaceAll('\t',',')===$(id).textContent.trim();
+  const source=same('synthetic')?'Synthetic example':same('reference')?'Published example':'Custom inputs';
+  $('origin').textContent=source+' · '+r.inputs.length+(r.inputs.length===1?' component':' components');
+  const flat=r.nominal.phase==='indeterminate';
+  $('headline').textContent=flat?'Split is indeterminate':{
+    'nominal':'Consistent with nominal K',
+    'bounds-only':'Fits only within the K bounds',
+    'outside':'Outside the possible range'
+  }[r.verdict];
+  $('why').textContent=(flat?'Every active K is one. Any vapor fraction is possible.':
+    r.verdict==='outside'?'The reported split is '+r.position+' every split allowed by the supplied K bounds.':
+    r.verdict==='bounds-only'?'The nominal split misses the report. Varying K within its limits can explain the difference.':
+    'The reported split agrees with the nominal calculation.')+' Absolute tolerance ±'+r.tolerance+'.';
+  const a=Number(r.envelope.lower),b=Number(r.envelope.upper);
+  const center=(Number(r.nominal.lower)+Number(r.nominal.upper))/2;
+  $('band').style.left=a*100+'%';$('band').style.width=(b-a)*100+'%';
+  $('nominal').hidden=flat;$('nominal').style.left=center*100+'%';
+  $('reported').style.left=Number(r.reported)*100+'%';
+  $('repKey').textContent='◆ Reported '+r.reported;
+  $('nomKey').textContent=flat?'Nominal unresolved':'● Nominal '+(r.nominal.lower===r.nominal.upper?r.nominal.lower:'≈ '+center.toPrecision(7));
+  $('range').textContent='β range  '+r.envelope.lower+' – '+r.envelope.upper;
+  $('cases').replaceChildren();
+  for(const [name,c] of [['All low',r.low],['Nominal',r.nominal],['All high',r.high]])
+    line('cases',[name,c.phase,c.lower,c.upper]);
+  $('residual').textContent='Nominal residual at reported β = '+r.nominalResidual+'. A small residual can hide a large split error when K values are close to one.';
+  $('rows').replaceChildren();
+  for(const row of r.inputs)line('rows',Object.values(row));
+  $('save').href=URL.createObjectURL(new Blob([JSON.stringify({source,...r},null,2)+'\n'],{type:'application/json'}));
+  $('save').hidden=false;$('print').disabled=false;
+  if(matchMedia('(max-width:835px)').matches&&document.activeElement===$('go'))
+    $('result').scrollIntoView({block:'start'});
+}
+function loadPreset(){
+  const id=$('preset').value;
+  $('raw').value=$(id).textContent.trim();
+  $('beta').value=id==='synthetic'?'0.5':'0.690730262774';
+  $('tol').value='0.000001';
+  render();
+}
+function dirty(){
+  clear('Inputs changed. Run the check to refresh the report.');
+}
+$('preset').onchange=loadPreset;
+$('raw').oninput=()=>{$('preset').value='custom';dirty()};
+$('beta').oninput=$('tol').oninput=dirty;
+$('editor').onsubmit=e=>{e.preventDefault();render()};
+$('print').onclick=()=>window.print();
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];if(!file)return;
+  $('go').disabled=true;
+  try{
+    if(file.size>50000)throw Error('Use a table up to 50 kB.');
+    $('raw').value=await file.text();$('preset').value='custom';dirty();
+  }catch(e){clear(e.message)}
+  finally{$('file').value='';$('go').disabled=false}
+};
+loadPreset();
+</script></body></html>
