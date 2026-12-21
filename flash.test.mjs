@@ -100,3 +100,25 @@ test('CLI exit codes and JSON agree with the library',()=>{
   const bad=run('synthetic.csv');assert.equal(bad.status,2);
   assert.match(bad.stderr,/Usage/);assert.equal(bad.stdout,'');
 });
+
+const rounded=read('rounded.csv');
+test('rounded export reproduces explicitly bounded inputs and retains printed precision',()=>{
+  const r=audit(rounded,'0.505','0');
+  assert.ok(read('index.html').includes(rounded));
+  assert.equal(r.verdict,'bounds-only');
+  assert.deepEqual(r.rounding.K_rounded,['2.00','0.50']);
+  const explicit=data('Light,0.5,1.995,2,2.005','Heavy,0.5,0.495,0.5,0.505');
+  const {rounding,...expanded}=r;
+  assert.deepEqual(expanded,audit(explicit,'0.505','0'));
+  assert.deepEqual(audit(rounded.replaceAll(',','\t'),'0.505','0'),r);
+});
+test('retaining extra printed zeroes narrows the allowed split',()=>{
+  const precise=rounded.replace('2.00','2.000').replace('0.50','0.500');
+  assert.equal(audit(precise,'0.505','0').verdict,'outside');
+  assert.equal(audit(rounded.replace('2.00','2')).inputs[0].K_low,'1.5');
+  assert.equal(audit(rounded.replace('2.00','1.'+'0'.repeat(23))).inputs[0].K_high,'1.'+'0'.repeat(23)+'5');
+});
+test('invalid precision and impossible bounds fail closed',()=>{
+  for(const value of ['0.0','1.'+'0'.repeat(24),'1000000000000','1e0','1,2',''])
+    assert.throws(()=>audit(rounded.replace('2.00',value)));
+});

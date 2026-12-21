@@ -22,6 +22,20 @@ The two K values are 1 ± 0.000001. Each input interval extends only 0.000000000
 
 For an independent check, choose **Published · three components**. The [chemicals flash_inner_loop example](https://chemicals.readthedocs.io/chemicals.rachford_rice.html) returns about 0.6907302627738544. Flash Bracket encloses it between **0.690730262773 and 0.690730262774**. [Reference input](reference.csv) uses the example's three feed fractions and K values with fixed bounds.
 
+## Did rounding change the verdict?
+
+Choose **Synthetic · rounded K export** or run `node flash.js rounded.csv 0.505 0`. For this equal feed the nominal split is 0.5. The supplied 0.505 becomes possible once you account for the printed precision.
+
+```csv
+component,feed_mol,K_rounded
+Light,0.5,2.00
+Heavy,0.5,0.50
+```
+
+Use the three-column header only for K values **rounded to nearest**. The last written digit sets the step independently for each row. The check expands 2.00 to [1.995, 2.005] and 0.50 to [0.495, 0.505]. It includes both tie endpoints conservatively. Keep trailing zeros. The JSON report retains the original K strings in row order under `rounding.K_rounded` alongside the expanded bounds in `inputs`. Feed amounts remain fixed.
+
+This input accepts up to 23 decimal places so half a step fits the exact grid. Both endpoints must be positive and at most 10¹². For truncated data, stripped zeros or asymmetric intervals, supply explicit bounds instead.
+
 ## Check your own result
 
 Export one state, using the same equilibrium model, composition basis and conditions throughout. Paste an unquoted CSV or tab-separated table with this exact header. These rows are synthetic.
@@ -41,7 +55,7 @@ Save the JSON report to keep the exact decimal inputs, tolerance and decision. T
 
 ## Script a regression check
 
-Use Node.js 22 or 24. The release includes the standalone CLI and both CSV files.
+Use Node.js 22 or 24. The release includes the standalone CLI and all three CSV files.
 
 ```sh
 node flash.js synthetic.csv 0.5 > mismatch.json   # expected exit 1

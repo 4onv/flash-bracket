@@ -13,25 +13,39 @@ const FlashBracket = (() => {
     const s=n.toString().padStart(digits+1,'0');
     return (s.slice(0,-digits)+'.'+s.slice(-digits)).replace(/0+$/,'').replace(/\.$/,'');
   };
+  const roundedHeader = 'component,feed_mol,K_rounded';
   function parse(text){
     if(typeof text!=='string'||text.length>50000)throw Error('Use a table up to 50 kB.');
     const lines=text.replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/);
     const sep=lines[0].includes('\t')?'\t':',';
     const fields=line=>line.split(sep).map(s=>s.trim());
     const h=fields(lines[0]);
-    if(h.length!==5||h.join(',')!==header)throw Error('Expected header '+header);
+    const rounded=h.length===3&&h.join(',')===roundedHeader;
+    if(!rounded&&(h.length!==5||h.join(',')!==header))
+      throw Error('Expected header '+header+' or '+roundedHeader);
     if(lines.length<2||lines.length>65)throw Error('Use 1 to 64 component rows.');
     const seen=new Set();
     const rows=lines.slice(1).map((line,i)=>{
       const f=fields(line),where='Row '+(i+2)+' ',name=f[0];
-      if(f.length!==5)throw Error(where+'needs five fields.');
+      if(f.length!==h.length)throw Error(where+'needs '+h.length+' fields.');
       if(!/^[A-Za-z][A-Za-z0-9_. ()-]{0,47}$/.test(name)||seen.has(name))
         throw Error(where+'needs a unique plain component name starting with a letter.');
       seen.add(name);
-      const [feed,low,k,high]=f.slice(1).map((s,j)=>decimal(s,24,where+h[j+1]));
-      if(feed>grid*scale||high>grid*scale||!low||low>k||k>high)
+      const feed=decimal(f[1],24,where+h[1]);
+      let low,k,high;
+      if(rounded){
+        // Each last written place represents a full step. Keep both tie endpoints.
+        k=decimal(f[2],23,where+h[2])*10n;
+        const places=(f[2].split('.')[1]||'').length;
+        const half=5n*10n**BigInt(23-places);
+        low=k-half;
+        high=k+half;
+      }else{
+        [low,k,high]=f.slice(2).map((s,j)=>decimal(s,24,where+h[j+2]));
+      }
+      if(feed>grid*scale||high>grid*scale||low<=0n||low>k||k>high)
         throw Error(where+'requires 0 < K_low ≤ K ≤ K_high and inputs ≤ 10^12.');
-      return {name,feed,low,k,high};
+      return {name,feed,low,k,high,printed:rounded?f[2]:undefined};
     });
     if(!rows.some(r=>r.feed))throw Error('Supply at least one positive feed.');
     return rows;
@@ -90,7 +104,9 @@ const FlashBracket = (() => {
     };
     const low=solve(rows,'low'),nominal=solve(rows,'k'),high=solve(rows,'high');
     const nominalMatch=relation('k','k')==='inside',position=relation('low','high');
-    return {schemaVersion:1,reported:fmt(b),tolerance:fmt(t),
+    return {schemaVersion:1,
+      ...(rows[0].printed!==undefined ? {rounding:{method:'nearest-inclusive',K_rounded:rows.map(r=>r.printed)}} : {}),
+      reported:fmt(b),tolerance:fmt(t),
       verdict:nominalMatch?'nominal':position==='inside'?'bounds-only':'outside',
       position, nominalResidual:scientific(residual(rows,'k',b)),
       envelope:{lower:low.lower,upper:high.upper},low,nominal,high,

@@ -74,10 +74,10 @@ a{color:var(--blue)}
 <main>
 <div class="workspace">
 <form id="editor"><h2>Flash inputs</h2><small>Enter feed amounts and equilibrium ratios for one vapor–liquid split.</small>
-<select id="preset" aria-label="Load example"><option value="synthetic">Synthetic · near-unity K values</option><option value="reference">Published · three components</option><option disabled value="custom">Custom table</option></select>
+<select id="preset" aria-label="Load example"><option value="synthetic">Synthetic · near-unity K values</option><option value="reference">Published · three components</option><option value="rounded">Synthetic · rounded K export</option><option disabled value="custom">Custom table</option></select>
 <div class="row"><label for="raw">Component table</label><button type="button" id="open">Open CSV / TSV</button><input id="file" type="file" accept=".csv,.tsv,.txt"></div>
 <textarea id="raw" rows="6" spellcheck="false" wrap="soft"></textarea>
-<small>Use molar amounts or mole fractions. Repeat K in both limit columns for fixed inputs.</small>
+<small>Use molar amounts or mole fractions. Repeat K in both limit columns for fixed inputs. For nearest rounding use component,feed_mol,K_rounded and keep trailing zeros.</small>
 <div class="fields"><label>Reported β<input id="beta" inputmode="decimal" required></label><label>Absolute tolerance<input id="tol" inputmode="decimal" value="0.000001" required></label></div>
 <button id="go" class="primary">Check vapor fraction</button><p id="notice" role="alert"></p>
 </form>
@@ -94,7 +94,7 @@ a{color:var(--blue)}
 <p>Each row brackets the solution for one set of K values to 12 decimal places. The marker uses the midpoint for display. The decision uses exact signs at the reported tolerance limits. The residual uses nominal K at the reported β. It need not vanish at a single-phase limit. All active K values equal to one leave the split indeterminate.</p>
 <p>This is a fixed-K calculation. It cannot establish phase stability, validate the K values or replace a thermodynamic model. Independent bounds can admit combinations that a real mixture cannot reach.</p>
 <p>The published example uses the <a href="https://chemicals.readthedocs.io/chemicals.rachford_rice.html">chemicals flash_inner_loop example</a>. The near-unity case is synthetic.</p></details>
-<footer><span>Flash Bracket 0.1.0 · Calculated on this device</span><a href="https://github.com/4onv/flash-bracket">Method, input format and CLI</a></footer>
+<footer><span>Flash Bracket 0.2.0 · Calculated on this device</span><a href="https://github.com/4onv/flash-bracket">Method, input format and CLI</a></footer>
 </main>
 <script type="text/plain" id="synthetic">component,feed_mol,K_low,K,K_high
 Light,0.500000125,1.0000009999999,1.000001,1.0000010000001
@@ -103,6 +103,9 @@ Heavy,0.499999875,0.9999989999999,0.999999,0.9999990000001</script>
 A,0.5,1.685,1.685,1.685
 B,0.3,0.742,0.742,0.742
 C,0.2,0.532,0.532,0.532</script>
+<script type="text/plain" id="rounded">component,feed_mol,K_rounded
+Light,0.5,2.00
+Heavy,0.5,0.50</script>
 <script src="flash.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -127,7 +130,7 @@ function render(){
   try{r=FlashBracket.audit(raw,$('beta').value.trim(),$('tol').value.trim())}
   catch(e){clear(e.message+' The previous report remains visible.');return}
   const same=id=>raw.trim().replaceAll('\r','').replaceAll('\t',',')===$(id).textContent.trim();
-  const source=same('synthetic')?'Synthetic example':same('reference')?'Published example':'Custom inputs';
+  const source=same('rounded')?'Synthetic rounded export':same('synthetic')?'Synthetic example':same('reference')?'Published example':'Custom inputs';
   $('origin').textContent=source+' · '+r.inputs.length+(r.inputs.length===1?' component':' components');
   const flat=r.nominal.phase==='indeterminate';
   $('headline').textContent=flat?'Split is indeterminate':{
@@ -139,6 +142,7 @@ function render(){
     r.verdict==='outside'?'The reported split is '+r.position+' every split allowed by the supplied K bounds.':
     r.verdict==='bounds-only'?'The nominal split misses the report. Varying K within its limits can explain the difference.':
     'The reported split agrees with the nominal calculation.')+' Absolute tolerance ±'+r.tolerance+'.';
+  if(r.rounding)$('why').textContent+=' Each K allows half a unit in its last written place, including both endpoints.';
   const a=Number(r.envelope.lower),b=Number(r.envelope.upper);
   const center=(Number(r.nominal.lower)+Number(r.nominal.upper))/2;
   $('band').style.left=a*100+'%';$('band').style.width=(b-a)*100+'%';
@@ -161,7 +165,7 @@ function render(){
 function loadPreset(){
   const id=$('preset').value;
   $('raw').value=$(id).textContent.trim();
-  $('beta').value=id==='synthetic'?'0.5':'0.690730262774';
+  $('beta').value=id==='rounded'?'0.505':id==='synthetic'?'0.5':'0.690730262774';
   $('tol').value='0.000001';
   render();
 }
